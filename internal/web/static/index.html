@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>USBShare - USB 远程共享管理</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">U</div>
+      <div>
+        <div class="brand-title">USBShare</div>
+        <div class="brand-sub">USB/IP 远程共享管理</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div id="modeBadge" class="badge badge-mock">检测中</div>
+      <div id="version" class="version"></div>
+    </div>
+  </header>
+
+  <div id="alertBar" class="alert-bar hidden"></div>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="server">
+      <span class="tab-icon">⌁</span> 服务端 · 共享本机设备
+    </button>
+    <button class="tab" data-tab="client">
+      <span class="tab-icon">⇄</span> 客户端 · 使用远端设备
+    </button>
+    <button class="tab" data-tab="guide">
+      <span class="tab-icon">?</span> 使用指南
+    </button>
+  </nav>
+
+  <!-- 服务端面板 -->
+  <section class="panel active" id="panel-server">
+    <div class="panel-head">
+      <div>
+        <h2>本机 USB 设备</h2>
+        <p class="muted">将设备共享出去，供网络上的客户端使用</p>
+      </div>
+      <div class="head-actions">
+        <button class="btn btn-ghost" onclick="loadDevices()">↻ 刷新</button>
+      </div>
+    </div>
+
+    <div class="info-card" id="hostInfoCard">
+      <div class="info-card-label">本机局域网地址（客户端填写此地址）</div>
+      <div id="hostIPs" class="ip-list">检测中...</div>
+      <div class="info-hint" id="portHint">共享设备监听 TCP 3240 端口。首次使用请确保防火墙已放行，且仅允许受信任的客户端访问。</div>
+    </div>
+
+    <div class="tool-status" id="hostToolStatus"></div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>BUSID</th><th>设备</th><th>VID:PID</th><th>状态</th><th>操作</th></tr>
+        </thead>
+        <tbody id="deviceTableBody">
+          <tr><td colspan="5" class="empty">加载中...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="tip-box">
+      <strong>提示：</strong>点击"共享"后本机设备交由网络客户端使用。设备被客户端附加期间，主机端无法再使用它。cpp 后端的共享状态在程序关闭后不保留。
+    </div>
+  </section>
+
+  <!-- 客户端面板 -->
+  <section class="panel" id="panel-client">
+    <div class="panel-head">
+      <div>
+        <h2>连接远端主机</h2>
+        <p class="muted">附加远端共享的 USB 设备，如同本地插入</p>
+      </div>
+    </div>
+
+    <div class="tool-status" id="clientToolStatus"></div>
+
+    <div class="connect-bar">
+      <input type="text" id="hostInput" placeholder="输入主机 IP，例如 192.168.1.100" autocomplete="off">
+      <button class="btn btn-primary" onclick="loadRemote()">连接并列出设备</button>
+    </div>
+
+    <h3 class="section-title">远端可共享设备</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>BUSID</th><th>设备</th><th>VID:PID</th><th>操作</th></tr>
+        </thead>
+        <tbody id="remoteTableBody">
+          <tr><td colspan="4" class="empty">请输入主机地址并连接</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section-head">
+      <h3 class="section-title">已附加设备</h3>
+      <button class="btn btn-ghost btn-sm" onclick="loadPorts()">↻ 刷新</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>端口</th><th>设备</th><th>远端地址</th><th>操作</th></tr>
+        </thead>
+        <tbody id="portsTableBody">
+          <tr><td colspan="4" class="empty">暂无已附加设备</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="tip-box">
+      <strong>注意：</strong>附加在客户端重启、设备重置或重新插拔后会失效，需要重新附加。USB/IP 无内置认证，请勿在未加密的公网使用。
+    </div>
+  </section>
+
+  <!-- 指南面板 -->
+  <section class="panel" id="panel-guide">
+    <div class="panel-head">
+      <div>
+        <h2>使用指南</h2>
+        <p class="muted">从零搭建 USB 加密狗远程共享</p>
+      </div>
+    </div>
+    <div class="guide-grid">
+      <div class="guide-card">
+        <div class="guide-num">1</div>
+        <div>
+          <h3>安装工具（内置安装包，一键完成）</h3>
+          <p>主机装服务端，客户端装客户端工具。直接在“服务端 / 客户端”页签顶部点击“安装服务端 / 安装客户端”，程序会调用 <code>installers</code> 目录内的安装包，弹出管理员授权后按向导完成即可，安装完毕状态自动刷新。也可用命令行：</p>
+          <pre id="guideInstall">主机: winget install usbipd
+客户端: winget install --id vadimgrn.usbip-win2 -e</pre>
+          <div id="installerInfo" class="installer-info"></div>
+        </div>
+      </div>
+      <div class="guide-card">
+        <div class="guide-num">2</div>
+        <div>
+          <h3>主机共享设备</h3>
+          <p>在"服务端"页签找到加密狗，点击"共享"。记下本机 IP。</p>
+        </div>
+      </div>
+      <div class="guide-card">
+        <div class="guide-num">3</div>
+        <div>
+          <h3>客户端附加设备</h3>
+          <p>在"客户端"页签输入主机 IP，连接后点击目标设备的"附加"。</p>
+        </div>
+      </div>
+      <div class="guide-card">
+        <div class="guide-num">4</div>
+        <div>
+          <h3>验证</h3>
+          <p>打开设备管理器确认加密狗/证书设备出现，再启动商业软件验证授权。</p>
+        </div>
+      </div>
+    </div>
+    <div class="warn-box">
+      <strong>兼容性提醒：</strong>部分 HASP / Sentinel HL 驱动会拒绝 USB/IP 抽象层（设备可见但软件报无授权）。如遇到，请改用 VirtualHere 或硬件 USB 延长线方案。
+    </div>
+  </section>
+
+  <footer class="footer">
+    <span id="footerStatus">就绪</span>
+    <span id="footerBackend">USBShare · 基于 usbipd-win + usbip-win2</span>
+  </footer>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>
