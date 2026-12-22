@@ -36,7 +36,12 @@ func toolVersion(path string) string {
 	if path == "" {
 		return ""
 	}
-	out, err := exec.Command(path, "--version").CombinedOutput()
+	cmd := exec.Command(path, "--version")
+	// 关键：GUI 程序启动控制台子进程时若不带 CREATE_NO_WINDOW，
+	// 会弹出一个一闪而过的控制台窗口并抢走前台焦点，表现为应用窗口“抖动/失焦”。
+	// 与其它 usbipd/usbip 调用保持一致，隐藏子进程窗口。
+	cmd.SysProcAttr = &syscallHideWindow
+	out, err := cmd.CombinedOutput()
 	s := strings.TrimSpace(string(out))
 	if s == "" {
 		if err != nil {

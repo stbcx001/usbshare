@@ -110,7 +110,7 @@ python tools/make_icon.py
 go run github.com/akavel/rsrc@v0.10.2 -ico assets/icon.ico -manifest assets/app.manifest -o cmd/usbshare/rsrc_windows_amd64.syso
 
 go test ./...
-go build -trimpath -ldflags "-s -w -H=windowsgui -X main.version=2.0.0" -o dist/usbshare.exe ./cmd/usbshare
+go build -trimpath -ldflags "-s -w -H=windowsgui -X main.version=2.0.1" -o dist/usbshare.exe ./cmd/usbshare
 ```
 
 ## 本地 API（仅监听 127.0.0.1）
