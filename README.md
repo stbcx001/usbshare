@@ -43,9 +43,9 @@
 - **权限自检**：显示是否管理员；非管理员可一键“以管理员身份重启”（`ShellExecute runas`，保留原命令行参数）
 - 服务状态检测：usbipd-win / usbip-win2 安装状态、版本、服务运行状态（直接调用 SCM API，不依赖 `sc.exe`）
 - 本机设备列表：BUSID / VID:PID / 设备名 / 共享状态，一键共享与取消共享
-- 远端设备管理：按主机 IP 列出可共享设备，一键附加与分离
+- 远端设备管理：按主机地址列出可共享设备，一键附加与分离；主机地址支持 **IPv4 与 IPv6**（如 `192.168.1.113`、`::1`、`[::1]`、`fd1c:97:7686:0:98fc:dffc:99c:d9f`，链路本地 `fe80::…%接口索引` 也可）
 - 已附加端口管理：查看当前附加的设备与远端地址
-- 本机 IP 探测：自动列出局域网地址，点击复制
+- 本机地址探测：自动列出 IPv4 与 IPv6（全局单播 / ULA，过滤链路本地）地址，点击复制
 - 配置持久化：记住上次主机地址等（`config.json` 位于 exe 同目录）
 - 演示模式（`--mock`）：无 USB/IP 工具环境也能体验完整界面
 
@@ -110,7 +110,7 @@ python tools/make_icon.py
 go run github.com/akavel/rsrc@v0.10.2 -ico assets/icon.ico -manifest assets/app.manifest -o cmd/usbshare/rsrc_windows_amd64.syso
 
 go test ./...
-go build -trimpath -ldflags "-s -w -H=windowsgui -X main.version=2.0.1" -o dist/usbshare.exe ./cmd/usbshare
+go build -trimpath -ldflags "-s -w -H=windowsgui -X main.version=2.0.2" -o dist/usbshare.exe ./cmd/usbshare
 ```
 
 ## 本地 API（仅监听 127.0.0.1）

@@ -124,7 +124,7 @@ func ParsePorts(out string) []Port {
 				// usbip-win2 的路由行箭头前没有 busid，从 URL 路径中取。
 				ports[cur].BusID = rm[3]
 			}
-			ports[cur].Remote = rm[2]
+			ports[cur].Remote = normalizeRemote(rm[2])
 			continue
 		}
 		// 设备描述行：`unknown vendor : unknown product (4c4a:4155)`
@@ -142,4 +142,22 @@ func ParsePorts(out string) []Port {
 		}
 	}
 	return ports
+}
+
+// normalizeRemote 规范化 usbip port 输出中的远端地址。
+// usbip-win2 对 IPv6 地址输出为 `usbip://::1:3240/1-14`（无方括号），
+// 显示层整理为规范的 `[::1]:3240`；IPv4 与主机名形式保持不变。
+func normalizeRemote(remote string) string {
+	if remote == "" || strings.HasPrefix(remote, "[") || strings.Count(remote, ":") <= 1 {
+		return remote
+	}
+	i := strings.LastIndex(remote, ":")
+	if i <= 0 || i == len(remote)-1 {
+		return remote
+	}
+	host, port := remote[:i], remote[i+1:]
+	if strings.Contains(host, ":") {
+		return "[" + host + "]:" + port
+	}
+	return remote
 }

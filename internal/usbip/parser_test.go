@@ -116,3 +116,21 @@ func TestParsePortsUSBIPWin2(t *testing.T) {
 		t.Errorf("端口0解析错误:\n got: %+v\nwant: %+v", got[0], want)
 	}
 }
+
+// TestParsePortsUSBIPWin2IPv6 覆盖 usbip-win2 通过 IPv6 主机附加时的 port 输出：
+// 路由为 `usbip://::1:3240/1-14`（无方括号），Remote 规范化为 `[::1]:3240`。
+func TestParsePortsUSBIPWin2IPv6(t *testing.T) {
+	out := "Imported USB devices\r\n" +
+		"====================\r\n" +
+		"Port 01: device in use at Full Speed(12Mbps)\r\n" +
+		"         unknown vendor : unknown product (4c4a:4155)\r\n" +
+		"           -> usbip://::1:3240/1-14\r\n" +
+		"           -> remote bus/dev: 001/014\r\n"
+	got := ParsePorts(out)
+	if len(got) != 1 {
+		t.Fatalf("期望 1 个端口，实际 %d: %+v", len(got), got)
+	}
+	if got[0].Remote != "[::1]:3240" || got[0].BusID != "1-14" {
+		t.Errorf("解析错误: %+v", got[0])
+	}
+}

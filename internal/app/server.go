@@ -6,6 +6,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -465,11 +466,12 @@ func (s *Server) handlePorts(w http.ResponseWriter, r *http.Request) {
 	ok(w, ports)
 }
 
-// handleHostInfo 返回本机局域网 IPv4 地址，方便在客户端填写主机地址。
+// handleHostInfo 返回本机可用于客户端连接的主机地址（IPv4 与 IPv6），方便在客户端填写主机地址。
 func (s *Server) handleHostInfo(w http.ResponseWriter, r *http.Request) {
 	type ifaceInfo struct {
-		Name string `json:"name"`
-		IP   string `json:"ip"`
+		Name   string `json:"name"`
+		IP     string `json:"ip"`
+		Family string `json:"family"` // ipv4 或 ipv6
 	}
 	var result []ifaceInfo
 	ifaces, err := net.Interfaces()
@@ -490,14 +492,24 @@ func (s *Server) handleHostInfo(w http.ResponseWriter, r *http.Request) {
 				case *net.IPAddr:
 					ip = v.IP
 				}
-				if ip == nil || ip.IsLoopback() {
+				if ip == nil || ip.IsLoopback() || ip.IsUnspecified() {
 					continue
 				}
 				if ip4 := ip.To4(); ip4 != nil {
-					result = append(result, ifaceInfo{Name: iface.Name, IP: ip4.String()})
+					result = append(result, ifaceInfo{Name: iface.Name, IP: ip4.String(), Family: "ipv4"})
+					continue
+				}
+				// IPv6：只列出可用于跨机连接的地址（全局单播，含 ULA fc00::/7）；
+				// 链路本地 fe80:: 依赖本机接口（%zone），不适合展示给对端。
+				if ip.IsGlobalUnicast() && !ip.IsLinkLocalUnicast() {
+					result = append(result, ifaceInfo{Name: iface.Name, IP: ip.String(), Family: "ipv6"})
 				}
 			}
 		}
 	}
+	// IPv4 排在前面，界面显示更稳定。
+	sort.SliceStable(result, func(i, j int) bool {
+		return result[i].Family == "ipv4" && result[j].Family != "ipv4"
+	})
 	ok(w, result)
 }

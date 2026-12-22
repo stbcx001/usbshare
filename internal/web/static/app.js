@@ -225,7 +225,7 @@ async function loadHostIPs() {
       return;
     }
     $('hostIPs').innerHTML = ips.map(i =>
-      '<span class="ip-chip" title="点击复制" onclick="copyText(\'' + esc(i.ip) + '\')">' + esc(i.ip) + '</span>'
+      '<span class="ip-chip" title="点击复制' + (i.family === 'ipv6' ? ' (IPv6)' : '') + '" onclick="copyText(\'' + esc(i.ip) + '\')">' + esc(i.ip) + '</span>'
     ).join('');
   } catch (e) {
     $('hostIPs').textContent = '检测失败';
